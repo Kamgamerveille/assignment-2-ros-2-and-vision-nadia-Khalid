@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+build/
+install/
+log/
+aisd_msgs.zip

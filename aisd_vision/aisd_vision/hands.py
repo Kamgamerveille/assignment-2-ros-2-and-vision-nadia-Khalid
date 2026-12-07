@@ -19,7 +19,7 @@ class Hands(Node):
         # Convert ROS 2 images into OpenCV images
         self.br = CvBridge()
 
-        # Subscribe to the camera images
+        # Subscribe to camera images
         self.subscription = self.create_subscription(
             Image,
             'video_frames',
@@ -27,71 +27,111 @@ class Hands(Node):
             10
         )
 
-        # Publish detected hand coordinates
+        # Publish hand coordinates
         self.hand_publisher = self.create_publisher(
-            Hand, 'cmd_hand', 10
+            Hand,
+            'cmd_hand',
+            10
         )
 
-        # Initialize the MediaPipe hand detector
+        # Initialize MediaPipe hand detection
         self.detector = mp_hands.Hands(
+            max_num_hands=1,
             model_complexity=0,
             min_detection_confidence=0.5,
             min_tracking_confidence=0.5
         )
 
+        self.get_logger().info(
+            'Hand gesture recognition ready'
+        )
+
     def listener_callback(self, msg):
 
-        # Convert the ROS image message into an OpenCV image
-        image = self.br.imgmsg_to_cv2(msg)
+        # Default message: stop the robot
+        hand_msg = Hand()
+        hand_msg.xindex = 0.5
+        hand_msg.xpinky = 0.0
 
-        # MediaPipe landmark numbers
-        PINKY_FINGER_TIP = 20
-        INDEX_FINGER_TIP = 8
+        try:
 
-        # Convert the image from BGR to RGB for MediaPipe
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            # Convert ROS image into OpenCV format
+            image = self.br.imgmsg_to_cv2(
+                msg,
+                desired_encoding='bgr8'
+            )
 
-        # Detect hands and their landmarks
-        results = self.detector.process(image)
+            # Convert BGR to RGB for MediaPipe
+            image = cv2.cvtColor(
+                image,
+                cv2.COLOR_BGR2RGB
+            )
 
-        if results.multi_hand_landmarks:
+            # Detect hand landmarks
+            results = self.detector.process(image)
 
-            # Use the first detected hand
-            landmarks = results.multi_hand_landmarks[0].landmark
+            if results.multi_hand_landmarks:
 
-            # Create a custom Hand message
-            hand_msg = Hand()
+                landmarks = (
+                    results.multi_hand_landmarks[0].landmark
+                )
 
-            # Get the horizontal position of the index finger
-            hand_msg.xindex = landmarks[8].x
+                # Index finger landmark identifiers
+                INDEX_FINGER_TIP = 8
+                INDEX_FINGER_PIP = 6
 
-            # Check if the index finger is raised
-            hand_msg.xpinky = 1.0 if landmarks[8].y < landmarks[6].y else 0.0
+                # Horizontal index finger position
+                hand_msg.xindex = landmarks[
+                    INDEX_FINGER_TIP
+                ].x
 
-            # Publish coordinates when a subscriber is connected
-            if self.hand_publisher.get_subscription_count() > 0:
-                self.hand_publisher.publish(hand_msg)
-            else:
-                self.get_logger().info('waiting for subscriber')
+                # Enable movement only when index is raised
+                hand_msg.xpinky = (
+                    1.0
+                    if landmarks[INDEX_FINGER_TIP].y
+                    < landmarks[INDEX_FINGER_PIP].y
+                    else 0.0
+                )
+
+        except Exception as error:
+
+            self.get_logger().error(
+                f'Hand detection error: {error}'
+            )
+
+            # Stop if image processing fails
+            hand_msg.xindex = 0.5
+            hand_msg.xpinky = 0.0
+
+        # Always publish, including when no hand is detected
+        self.hand_publisher.publish(hand_msg)
 
     def destroy_node(self):
+
         # Release MediaPipe resources
         self.detector.close()
+
         return super().destroy_node()
 
 
 def main(args=None):
+
     rclpy.init(args=args)
 
     hands = Hands()
 
     try:
         rclpy.spin(hands)
+
     except KeyboardInterrupt:
         pass
+
     finally:
+
         hands.destroy_node()
-        rclpy.shutdown()
+
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':
