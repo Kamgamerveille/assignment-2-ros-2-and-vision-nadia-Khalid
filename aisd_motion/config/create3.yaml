@@ -1,8 +1,11 @@
 move:
   ros__parameters:
+    mode: "robot"
     linear_speed: 0.1
+    reverse_speed: 0.1
     angular_speed: 0.3
-    left_threshold: 0.45
-    right_threshold: 0.55
-    safety_timeout: 0.5
-    velocity_topic: "/cmd_vel"
+    timeout: 0.5
+    odom_topic: "/odom"
+    turn_angle: 90.0
+    angle_tolerance: 3.0
+    pose_timeout: 0.5

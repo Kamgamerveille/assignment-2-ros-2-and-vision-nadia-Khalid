@@ -1,4 +1,3 @@
-
 import os
 
 from launch import LaunchDescription
@@ -16,7 +15,6 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        # Start the Turtlesim simulator
         Node(
             package='turtlesim',
             executable='turtlesim_node',
@@ -24,12 +22,14 @@ def generate_launch_description():
             output='screen'
         ),
 
-        # Start the hand gesture motion controller
         Node(
             package='aisd_motion',
             executable='move',
             name='move',
             parameters=[config],
+            remappings=[
+                ('cmd_vel', '/turtle1/cmd_vel')
+            ],
             output='screen'
         )
 

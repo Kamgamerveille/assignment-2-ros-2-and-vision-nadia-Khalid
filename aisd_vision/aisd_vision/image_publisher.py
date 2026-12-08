@@ -31,7 +31,7 @@ class ImagePublisher(Node):
         # Publish the frame if it was captured successfully
         if ret:
             self.publisher_.publish(
-                self.br.cv2_to_imgmsg(frame)
+                self.br.cv2_to_imgmsg(frame, encoding='bgr8')
             )
 
 

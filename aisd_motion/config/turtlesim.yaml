@@ -1,8 +1,11 @@
 move:
   ros__parameters:
-    linear_speed: 0.5
-    angular_speed: 0.5
-    left_threshold: 0.45
-    right_threshold: 0.55
-    safety_timeout: 0.5
-    velocity_topic: "/turtle1/cmd_vel"
+    mode: "simulation"
+    linear_speed: 1.0
+    reverse_speed: 1.0
+    angular_speed: 1.0
+    timeout: 0.5
+    pose_topic: "/turtle1/pose"
+    turn_angle: 90.0
+    angle_tolerance: 3.0
+    pose_timeout: 0.5

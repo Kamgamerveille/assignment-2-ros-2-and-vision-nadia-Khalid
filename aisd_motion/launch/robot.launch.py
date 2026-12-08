@@ -1,4 +1,3 @@
-
 import os
 
 from launch import LaunchDescription
@@ -18,25 +17,38 @@ def generate_launch_description():
 
     return LaunchDescription([
 
-        # Allow the robot velocity topic to be configured
         DeclareLaunchArgument(
             'velocity_topic',
             default_value='/cmd_vel',
-            description='Create 3 velocity command topic'
+            description='Create 3 velocity topic'
         ),
 
-        # Start the physical robot motion controller
+        DeclareLaunchArgument(
+            'odom_topic',
+            default_value='/odom',
+            description='Create 3 odometry topic'
+        ),
+
         Node(
             package='aisd_motion',
             executable='move',
             name='move',
+
             parameters=[
                 config,
                 {
-                    'velocity_topic':
-                        LaunchConfiguration('velocity_topic')
+                    'odom_topic':
+                    LaunchConfiguration('odom_topic')
                 }
             ],
+
+            remappings=[
+                (
+                    'cmd_vel',
+                    LaunchConfiguration('velocity_topic')
+                )
+            ],
+
             output='screen'
         )
 

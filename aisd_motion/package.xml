@@ -23,8 +23,9 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
 
-  <!-- Simulation dependency -->
+  <!-- Simulation and robot orientation dependencies -->
   <exec_depend>turtlesim</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
 
   <!-- Testing dependencies -->
   <test_depend>ament_copyright</test_depend>
