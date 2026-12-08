@@ -1,54 +1,112 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
-from std_msgs.msg import String
-from aisd_msgs.srv import Speak
+import re
+import whisper
 import rclpy
 from rclpy.node import Node
+from std_msgs.msg import String
 
-import wave
-import struct
-
-import sys
-import glob
-import os
-
-import whisper
 
 class WordsPublisher(Node):
+
     def __init__(self):
         super().__init__('words_publisher')
-        self.publisher_ = self.create_publisher(String, 'words', 10)
+
+        self.publisher_ = self.create_publisher(
+            String, 'words', 10
+        )
+
+        # Load the faster English Whisper model.
+        self.model = whisper.load_model(
+            'tiny.en', device='cpu'
+        )
+
+        # Keep only the latest pending recording.
         self.subscription = self.create_subscription(
             String,
             'recording',
             self.listener_callback,
-            10)
-        self.subscription  # prevent unused variable warning
+            1
+        )
 
-        self.model = whisper.load_model("base")
+        self.get_logger().info('Whisper model ready')
 
     def listener_callback(self, msg):
-        self.get_logger().info('whisper is analysing: "%s"' % msg.data)
-        audio_file = wave.open(msg.data)
-        fs = audio_file.getframerate()
-        audio_string = audio_file.readframes(-1)
-        audio = [struct.unpack("<h", audio_string[i:i+2])[0]
-                 for i in range(0, len(audio_string), 2)]
 
-        text = String()
-        text.data = self.mystt(fs, msg.data)
-        self.get_logger().info('I heard: "%s"' % text.data)
-        self.publisher_.publish(text)
+        self.get_logger().info(
+            f'Analysing: {msg.data}'
+        )
 
-    def mystt(self,fs, audio):
-        transcription = self.model.transcribe(audio,fp16=False, language='English')
-        self.get_logger().info('transcribe_result is: "%s"' % transcription['text'])
-        return transcription['text'].strip()
+        try:
+            result = self.model.transcribe(
+                msg.data,
+                fp16=False,
+                language='en',
+                task='transcribe',
+                condition_on_previous_text=False,
+                temperature=0.0,
+                no_speech_threshold=0.4,
+                logprob_threshold=-0.8,
+                compression_ratio_threshold=1.8
+            )
+
+            # Reject unreliable speech segments.
+            segments = [
+                s['text'].strip()
+                for s in result.get('segments', [])
+                if s.get('no_speech_prob', 1.0) < 0.4
+                and s.get('avg_logprob', -10) > -0.8
+                and s.get('compression_ratio', 10) < 1.8
+            ]
+
+            words = ' '.join(segments).strip()
+
+            if not words:
+                self.get_logger().info(
+                    'No reliable speech detected'
+                )
+                return
+
+            # Reject excessively repetitive text.
+            tokens = re.findall(r'\b\w+\b', words.lower())
+
+            if len(tokens) >= 8:
+                ratio = len(set(tokens)) / len(tokens)
+
+                if ratio < 0.35:
+                    self.get_logger().warning(
+                        'Repetitive transcription ignored'
+                    )
+                    return
+
+            self.get_logger().info(
+                f'I heard: {words}'
+            )
+
+            text = String()
+            text.data = words
+            self.publisher_.publish(text)
+
+        except Exception as exc:
+            self.get_logger().error(
+                f'Transcription failed: {exc}'
+            )
+
 
 def main(args=None):
-   ############################
-   # Place the standard code for a publisher here
-   ############################
+    rclpy.init(args=args)
+    node = WordsPublisher()
 
-if __name__ == "__main__":
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
     main()
