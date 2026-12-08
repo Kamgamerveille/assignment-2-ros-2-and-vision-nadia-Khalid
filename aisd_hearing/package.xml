@@ -7,7 +7,7 @@
 
   <description>ROS 2 hearing and speech recognition using Whisper</description>
 
-  <maintainer email="kamg0008@algonquilive.com">Nadia Kamga Merleu</maintainer>
+  <maintainer email="kamg0008@algonquinlive.com">Nadia Kamga Merleu</maintainer>
   <license>TODO: License declaration</license>
 
   <depend>rclpy</depend>
@@ -16,6 +16,10 @@
   <depend>python3-pyaudio</depend>
   <depend>portaudio19-dev</depend>
   <depend>python3-pip</depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>aisd_speaking</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
